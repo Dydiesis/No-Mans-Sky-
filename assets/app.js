@@ -71,7 +71,7 @@ function fit(){
  for(let o of set){let p=center(o),m=dims(o);for(let i=0;i<3;i++){low[i]=Math.min(low[i],p[i]-m[i]/2);high[i]=Math.max(high[i],p[i]+m[i]/2)}}
  focus=mul(add(low,high),.5);unit=clamp(Math.min((W-82)/Math.max(14,high[idx(u)]-low[idx(u)]),(H-45)/Math.max(10,high[idx(v)]-low[idx(v)]))*.92,.05,30);redraw()
 }
-function switchView(i){view=i;[,u,v,d]=V[i];$('views').innerHTML=V.map(([n],j)=>'<button class="'+(i===j?'on':'')+'" onclick="switchView('+j+')">'+n+'</button>').join('');fit();refresh()}
+function switchView(i){view=i;[,u,v,d]=V[i];document.querySelectorAll('#cards canvas').forEach(c=>{if(c.repaint)c.repaint()});$('views').innerHTML=V.map(([n],j)=>'<button class="'+(i===j?'on':'')+'" onclick="switchView('+j+')">'+n+'</button>').join('');fit();refresh()}
 function zoom(f){unit=clamp(unit*f,.05,120);redraw()}
 $('plus').onclick=()=>zoom(1.3);$('minus').onclick=()=>zoom(1/1.3);$('fit').onclick=fit;
 if(window.ResizeObserver)new ResizeObserver(fit).observe(cv);else window.addEventListener('resize',fit);
@@ -97,7 +97,10 @@ function catalog(){
  $('count').textContent=total+' gruppi';root.scrollTop=0;if(!total)root.textContent='Nessun risultato'
 }
 const obs=new IntersectionObserver(entries=>{for(let e of entries)if(e.isIntersecting){
- let c=e.target,k=c.dataset.key,im=new Image;im.src='p/'+DB[k].src+'.png';let paint=()=>{let n=im.naturalWidth/3;if(!n)return;let g=c.getContext('2d');g.drawImage(im,n,0,n,n,0,0,112,112)};if(im.complete)paint();else im.addEventListener('load',paint,{once:true});obs.unobserve(c)
+ let c=e.target,k=c.dataset.key,im=new Image;im.src='p/'+DB[k].src+'.png';let paint=()=>{let n=im.naturalWidth/3;if(!n)return;let g=c.getContext('2d');let [side,a,b,f,h]=axes(part(k));
+ g.clearRect(0,0,112,112);g.save();g.translate(56,56);g.transform(a,b,f,h,0,0);
+ g.drawImage(im,n*idx(side),side<0?n:0,n,n,-56,-56,112,112);g.restore();c.dataset.view=view
+ };c.repaint=paint;if(im.complete)paint();else im.addEventListener('load',paint,{once:true});obs.unobserve(c)
 }});
 function sockets(o){
  return (PORTS[DB[o.k].a]||[]).map(([p,m,ins,outs])=>({pos:add(o.p,trans(o.r,p)),mat:o.r.map(a=>mul(m[idx(a)],sg(a))),ins,outs}))
@@ -278,7 +281,7 @@ function partsList(){
 }
 $('list').onclick=partsList;
 function help(){
- box('PossShipyard 1.0 · guida','<h4>01   Disegna</h4><p>Apri il menu del nome per creare una nave da zero o partire dalla Vipera III. Il progetto iniziale è un esempio modificabile. Per scorrere i pezzi trascina il testo. Per aggiungerne uno tocca la scheda o trascina la miniatura sul piano e conferma con Posa.</p><h4>02   Posiziona</h4><p>I punti verdi suggeriscono agganci per la rotazione attuale. Seleziona un supporto prima di aprire il catalogo per dargli precedenza. Usa Prossimo per scorrere le alternative. Regola sposta il pezzo su tre assi. Ruota di 90° nella vista attiva. Specchio aggiunge una copia rispetto al centro X = 0 e usa la variante opposta delle ali quando disponibile. Le copie restano indipendenti.</p><h4>03   Esplora</h4><p>Trascina il piano o avvicina due dita per lo zoom. Tocca più volte per selezionare un pezzo coperto. La distinta permette anche di selezionarlo per numero. Trascina un pezzo già selezionato per spostarlo. Le frecce annullano e ripetono. Le tinte sono indicative.</p><h4>04   Limiti</h4><p>Studio indipendente per ricostruire a mano la nave. '+Object.keys(DB).length+' codici con varianti, '+Object.values(DB).filter(x=>x.a).length+' con dati di aggancio. I restanti usano la griglia. Moduli e corridoi Mitragliere e Legionario usano sagome analoghe (≈). Non verifica l’intero ingombro, i limiti di rotazione, le parti sbloccate o la validità in gioco. Nessuna modifica dei salvataggi di No Man’s Sky.</p><button id="credits">Fonti e licenze</button>');
+ box('PossShipyard 1.1 · guida','<h4>01   Disegna</h4><p>Apri il menu del nome per creare una nave da zero o partire dalla Vipera III. Il progetto iniziale è un esempio modificabile. Per scorrere i pezzi trascina il testo. Per aggiungerne uno tocca la scheda o trascina la miniatura sul piano e conferma con Posa.</p><h4>02   Posiziona</h4><p>I punti verdi suggeriscono agganci per la rotazione attuale. Seleziona un supporto prima di aprire il catalogo per dargli precedenza. Usa Prossimo per scorrere le alternative. Regola sposta il pezzo su tre assi. Ruota di 90° nella vista attiva. Specchio aggiunge una copia rispetto al centro X = 0 e usa la variante opposta delle ali quando disponibile. Le copie restano indipendenti.</p><h4>03   Esplora</h4><p>Trascina il piano o avvicina due dita per lo zoom. Tocca più volte per selezionare un pezzo coperto. La distinta permette anche di selezionarlo per numero. Trascina un pezzo già selezionato per spostarlo. Le frecce annullano e ripetono. Le tinte sono indicative.</p><h4>04   Limiti</h4><p>Studio indipendente per ricostruire a mano la nave. '+Object.keys(DB).length+' codici con varianti, '+Object.values(DB).filter(x=>x.a).length+' con dati di aggancio. I restanti usano la griglia. Moduli e corridoi Mitragliere e Legionario usano sagome analoghe (≈). Non verifica l’intero ingombro, i limiti di rotazione, le parti sbloccate o la validità in gioco. Nessuna modifica dei salvataggi di No Man’s Sky.</p><button id="credits">Fonti e licenze</button>');
  $('credits').onclick=()=>{box('Fonti e licenze','<pre id="lic"></pre>');$('lic').textContent=credits}
 }
 $('help').onclick=help;

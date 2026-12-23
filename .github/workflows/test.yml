@@ -47,7 +47,7 @@ jobs:
             sleep 2
           done
           adb shell input keyevent 82
-          adb install apk/PossShipyard_1.0.apk
+          adb install apk/PossShipyard_*.apk
           adb shell am start -W -n it.poss.shipyard/.Main
           sleep 10
           adb logcat -d | grep -Ei 'chromium|WebView|shipyard|AndroidRuntime' | tail -30 || true

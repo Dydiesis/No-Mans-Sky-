@@ -19,6 +19,6 @@ if [ -z "${KEYSTORE:-}" ];then
  if [ -e "$KEYSTORE" ]; then KEYSTORE=out/ci-$$.p12;fi
  keytool -genkeypair -alias yard -keystore "$KEYSTORE" -storepass:env KEYPASS -keyalg RSA -keysize 3072 -dname "CN=PossShipyard CI" -validity 10000
 fi
-"$BT/apksigner" sign --ks "$KEYSTORE" --ks-pass env:KEYPASS --out out/PossShipyard_1.0.apk out/aligned.apk
-"$BT/apksigner" verify --verbose out/PossShipyard_1.0.apk
-"$BT/aapt" dump badging out/PossShipyard_1.0.apk | head -15
+"$BT/apksigner" sign --ks "$KEYSTORE" --ks-pass env:KEYPASS --out out/PossShipyard_1.1.apk out/aligned.apk
+"$BT/apksigner" verify --verbose out/PossShipyard_1.1.apk
+"$BT/aapt" dump badging out/PossShipyard_1.1.apk | head -15

@@ -10,6 +10,16 @@ await p.waitForFunction(()=>painted.length===55&&painted.every(o=>o.im));
 console.log('Catalogo',await e(()=>[Object.keys(DB).length,Object.keys(DB).filter(k=>!!DB[k].a).length,family.size]));
 for(let i=0;i<5;i++){
  await tap('#views button:nth-child('+(i+1)+')');await p.waitForFunction(()=>painted.length===55&&painted.every(o=>o.im));assert.equal(await e(()=>view),i);
+ await p.waitForFunction(()=>document.querySelector('[data-k="COK_A"] canvas').dataset.view===String(view));
+ await p.waitForFunction(()=>img('COK_A').naturalWidth>0);
+ assert(await e(()=>{
+ let c=document.querySelector('[data-k="COK_A"] canvas'), ref=document.createElement('canvas'),g=ref.getContext('2d'),im=img('COK_A');
+ if(!im.naturalWidth)return false;
+ ref.width=ref.height=112;let n=im.naturalWidth/3;
+ let [x,y,a,b]=[[1,0,1,-1],[0,1,1,1],[2,0,1,1],[2,1,-1,1],[1,1,1,1]][view];
+ g.translate(56,56);g.scale(a,b);g.drawImage(im,x*n,y*n,n,n,-56,-56,112,112);
+ return c.toDataURL()===ref.toDataURL()
+ }));
  await p.screenshot({path:'qa'+i+'.png'})
 }
 let html=await p.locator('#canvas').boundingBox(),card=await p.locator('[data-k="COK_A"] canvas').boundingBox();
