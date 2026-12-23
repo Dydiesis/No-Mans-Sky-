@@ -46,7 +46,7 @@ function render(o,mode=0,index=-1){
  ctx.restore();
  if(mode){let m=dims(o),w=abs(val(m,u))*unit,h=abs(val(m,v))*unit;ctx.strokeStyle=mode===2?'#ff7665':mode===3?'#ffbf6b':'#6df5d9';ctx.setLineDash([5,3]);ctx.lineWidth=1.5;ctx.strokeRect(x-w/2-2,y-h/2-2,w+4,h+4);ctx.setLineDash([])}
 }
-function hit(x,y){return painted.filter(t=>{let dx=(x-t.x)/t.size,dy=(y-t.y)/t.size,xx=dx*t.a+dy*t.b+.5,yy=dx*t.c+dy*t.e+.5;if(xx<0||yy<0||xx>=1||yy>=1)return false;let n=t.im?.width;return !n||t.im.hit[4*(Math.floor(xx*n)+Math.floor(yy*n)*n)+3]>40}).reverse().map(t=>t.index)}
+function hit(x,y){return painted.filter(t=>{let dx=(x-t.x)/t.size,dy=(y-t.y)/t.size,xx=dx*t.a+dy*t.b+.5,yy=dx*t.c+dy*t.e+.5;if(xx<0||yy<0||xx>=1||yy>=1)return false;let n=(t.im&&t.im.width);return !n||t.im.hit[4*(Math.floor(xx*n)+Math.floor(yy*n)*n)+3]>40}).reverse().map(t=>t.index)}
 function redraw(){if(!frame)frame=requestAnimationFrame(draw)}
 function draw(){
  frame=0;let R=Math.min(2,window.devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;if(!W||!H)return;
@@ -55,14 +55,14 @@ function draw(){
  const zero=[0,0,0];let grid=unit*3;while(grid<13)grid*=2;
  for(let dir of [0,1]){let start=dir?sy(zero):sx(zero),stop=dir?H:W;for(let n=Math.ceil(-start/grid);start+n*grid<stop;n++){let x=Math.round(start+n*grid)+.5;ctx.beginPath();ctx.moveTo(dir?0:x,dir?x:0);ctx.lineTo(dir?W:x,dir?x:H);ctx.lineWidth=1;ctx.strokeStyle=!n?'#457888':n%4?'#84c7e110':'#84c7e122';ctx.stroke()}}
  painted=[];
- items.map((o,i)=>[o,i,val(center(o),d)]).filter(t=>t[1]!==draft?.move).sort((a,b)=>a[2]-b[2]).forEach(([o,i])=>render(o,i===selected&&!draft?1:0,i));
+ items.map((o,i)=>[o,i,val(center(o),d)]).filter(t=>t[1]!==(draft&&draft.move)).sort((a,b)=>a[2]-b[2]).forEach(([o,i])=>render(o,i===selected&&!draft?1:0,i));
  if(draft){
   if(magnet){ctx.fillStyle='#82efcf';let seen=new Set;for(let s of spots){let x=Math.round(sx(s.mid)),y=Math.round(sy(s.mid)),key=x+':'+y;if(seen.has(key))continue;seen.add(key);ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fill()}}
   let group=placement();for(let obj of group)render(obj,blocked(group)?2:draft.snapped?1:3)
  }
  $('scale').textContent=(view===0||view===1||view===4?'PRUA →':'ASSE X')+'   /   '+(unit*10).toFixed(0)+'%';
  $('legend').textContent=draft?(blocked(placement())?'Posizione occupata':draft.snapped?'● Aggancio trovato':magnet&&spots.length?'Punti verdi · tocca per agganciare':!DB[draft.o.k].a?'Aggancio non censito · griglia':'Posizione libera'):(items.length?items.length+' pezzi  ·  '+(selected<0?'Tocca un pezzo':'Trascina per spostare'):'Scegli un pezzo dal catalogo');
- let o=draft?.o||items[selected];$('position').textContent=o?'X '+o.p[0]+'  Y '+o.p[1]+'  Z '+o.p[2]:'';
+ let o=(draft&&draft.o)||items[selected];$('position').textContent=o?'X '+o.p[0]+'  Y '+o.p[1]+'  Z '+o.p[2]:'';
 }
 function fit(){
  W=cv.clientWidth;H=cv.clientHeight;if(!W||!H)return;let low=[1e6,1e6,1e6],high=mul(low,-1);
@@ -74,7 +74,7 @@ function fit(){
 function switchView(i){view=i;[,u,v,d]=V[i];$('views').innerHTML=V.map(([n],j)=>'<button class="'+(i===j?'on':'')+'" onclick="switchView('+j+')">'+n+'</button>').join('');fit();refresh()}
 function zoom(f){unit=clamp(unit*f,.05,120);redraw()}
 $('plus').onclick=()=>zoom(1.3);$('minus').onclick=()=>zoom(1/1.3);$('fit').onclick=fit;
-new ResizeObserver(fit).observe(cv);
+if(window.ResizeObserver)new ResizeObserver(fit).observe(cv);else window.addEventListener('resize',fit);
 const family=new Map;
 for(let [k,x] of Object.entries(DB)){
  x.n=x.n.replace(/\b(i|ii|iii)$/i,s=>s.toUpperCase()).replace(/\b(vipera|ambasciatore|calabrone|mantide|thunderbird|titano|soldato|legionario|mitragliere)\b/gi,s=>s[0].toUpperCase()+s.slice(1));
@@ -171,9 +171,9 @@ function step(axis,q){let o=draft.o;o.p[idx(axis)]=round(o.p[idx(axis)]+q*tick*s
 function toggleMirror(){mirror=!mirror;refresh();if(mirror)msg('Copia speculare rispetto a X = 0')}
 function button(name,fn,cls='',title=''){let btn=document.createElement('button');btn.textContent=name;btn.onclick=fn;btn.className=cls;btn.title=title||name;$('tools').append(btn);return btn}
 function refresh(){
- let bar=$('tools');bar.replaceChildren();
+ let bar=$('tools');bar.textContent='';
  $('project').textContent=doc.name+' ▾';$('undo').disabled=!history.length;$('redo').disabled=!future.length;
- let o=draft?.o||items[selected],x=o&&DB[o.k];
+ let o=(draft&&draft.o)||items[selected],x=o&&DB[o.k];
  $('label').textContent=o?x.n+' · '+o.k+(o.k!==x.src?' ≈':'')+(!x.a?' · libero':''):'Officina  /  '+V[view][0]+'  ·  '+(items.length?'Tocca di nuovo per selezionare sotto':'Inizia da una cabina');
  if(draft){
  button(draft.move>=0?'Sposta':'Posa',commit,'ok');button('×',cancel,'warn','Annulla posa');
@@ -196,7 +196,7 @@ function refresh(){
  redraw()
 }
 function variants(){
- let o=draft?.o||items[selected];box('Varianti · '+DB[o.k].n,'<div class="row">'+DB[o.k].family.map(k=>'<button class="'+(k===o.k?'on':'')+'" onclick="variant(\''+k+'\')">'+k+'</button>').join('')+'</div><p>Le sigle distinguono forma, lato e orientamento. Controlla la sagoma prima di posarla.</p>')
+ let o=(draft&&draft.o)||items[selected];box('Varianti · '+DB[o.k].n,'<div class="row">'+DB[o.k].family.map(k=>'<button class="'+(k===o.k?'on':'')+'" onclick="variant(\''+k+'\')">'+k+'</button>').join('')+'</div><p>Le sigle distinguono forma, lato e orientamento. Controlla la sagoma prima di posarla.</p>')
 }
 function variant(k){if(!draft)begin(items[selected].k,selected);draft.o.k=k;suggest();nearest(draft.o.p);closeBox();refresh()}
 function adjust(){
@@ -205,9 +205,9 @@ function adjust(){
 }
 function nudge(a,q){step(a,q);$('coords').textContent=draft.o.p.join('   /   ')}
 function palette(){
- let o=draft?.o||items[selected];box('Verniciatura','<div class="row">'+colors.map((c,j)=>'<button aria-label="Colore '+j+'" class="swatch '+(j===o.c?'selected':'')+'" style="background:'+c+'" onclick="tint('+j+')"></button>').join('')+'</div>')
+ let o=(draft&&draft.o)||items[selected];box('Verniciatura','<div class="row">'+colors.map((c,j)=>'<button aria-label="Colore '+j+'" class="swatch '+(j===o.c?'selected':'')+'" style="background:'+c+'" onclick="tint('+j+')"></button>').join('')+'</div>')
 }
-function tint(j){if(!draft)record();(draft?.o||items[selected]).c=j;if(!draft)persist();closeBox();redraw()}
+function tint(j){if(!draft)record();((draft&&draft.o)||items[selected]).c=j;if(!draft)persist();closeBox();redraw()}
 let pointers=new Map,gesture=null;
 function pt(e){let r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
 let draggingCard=false;function cardStart(e,k){

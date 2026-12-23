@@ -3,6 +3,7 @@ const chrome=require('@sparticuz/chromium'),pw=require('playwright'),assert=requ
 let b=await pw.chromium.launch({executablePath:await chrome.executablePath(),args:chrome.args});
 try{
 let p=await b.newPage({viewport:{width:850,height:392},hasTouch:true,isMobile:true});let errors=[];p.on('pageerror',e=>errors.push(String(e)));p.setDefaultTimeout(6000)
+await p.addInitScript(()=>{delete Element.prototype.replaceChildren});
 await p.goto('file://'+process.cwd()+'/assets/index.html');
 let e=fn=>p.evaluate(fn), tap=sel=>p.tap(sel);
 await p.waitForFunction(()=>painted.length===55&&painted.every(o=>o.im));
