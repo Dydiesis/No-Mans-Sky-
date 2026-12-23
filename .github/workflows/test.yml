@@ -23,11 +23,13 @@ jobs:
       - name: Android 33
         run: |
           SDK="$ANDROID_HOME/cmdline-tools/latest/bin"
-          "$SDK/sdkmanager" "system-images;android-33;google_apis;x86_64" "emulator" >/dev/null
+          "$SDK/sdkmanager" "system-images;android-33;google_apis;x86_64" "emulator" "platform-tools" >/dev/null
           echo no | "$SDK/avdmanager" create avd --name test --package "system-images;android-33;google_apis;x86_64" --device pixel_5
           if [ ! -w /dev/kvm ]; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
           "$ANDROID_HOME/emulator/emulator" -avd test -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect -no-metrics > emulator.log 2>&1 &
           trap 'tail -20 emulator.log' ERR
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          adb version
           timeout 150 adb wait-for-device
           for i in {1..70}; do
             if adb shell getprop sys.boot_completed | grep -q 1; then break; fi
