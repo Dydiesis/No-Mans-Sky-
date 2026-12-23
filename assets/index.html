@@ -1,0 +1,17 @@
+<!doctype html><html lang="it"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>PossShipyard</title>
+<link rel="stylesheet" href="style.css">
+<body>
+<header><div class="brand"><svg viewBox="0 0 36 36"><path fill="#85eee1" d="M18 1 32 10V26L18 35 4 26V10ZM18 5 7 12V24L18 31 29 24V12Z" fill-rule="evenodd"/><path fill="#fcb769" d="m18 8 8 16-8-4-8 4Z"/></svg>Poss<span>Shipyard</span></div>
+<button id="project">Atlante ▾</button><span id="saved">Locale</span><i></i><button id="undo" aria-label="Annulla">↶</button><button id="redo" aria-label="Ripeti">↷</button><button id="list">Pezzi</button><button id="help">?</button></header>
+<section id="space"><aside id="shelf"><div class="shelftop"><b>CATALOGO</b><small id="count"></small><button onclick="shelf(false)" class="close">×</button></div>
+<input placeholder="Cerca pezzo o codice" type="search" id="search" autocomplete="off">
+<select id="cat"></select><div id="cards"></div></aside>
+<main><nav id="views"></nav><div id="stage"><canvas id="canvas"></canvas>
+<div id="scale"></div><div class="zoom"><button id="plus">+</button><button id="fit" aria-label="Inquadra tutto">⊡</button><button id="minus">−</button></div>
+<div id="toast"></div><div id="legend"></div></div>
+<div id="status"><div id="label"></div><div id="position"></div></div>
+<footer id="tools"></footer></main></section>
+<div id="shade" hidden><div id="dialog"><div id="bar"><strong id="title"></strong><i></i><button onclick="closeBox()">×</button></div><div id="body"></div></div></div>
+<input hidden id="upload" type="file" accept=".json">
+<script src="credits.js"></script><script src="parts.js"></script><script src="demo.js"></script><script src="app.js"></script></body></html>

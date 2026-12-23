@@ -1,0 +1,33 @@
+name: PossShipyard Android
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Dipendenze
+        run: |
+          python -m pip install -r requirements.txt
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+      - name: Proiezioni e catalogo
+        run: bash prepare.sh
+      - name: Compila e verifica la firma di prova
+        run: bash build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PossShipyard-test
+          path: out/PossShipyard_1.0.apk
+          if-no-files-found: error

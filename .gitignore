@@ -1,0 +1,9 @@
+out/
+cache/
+assets/p/
+assets/credits.js
+assets/parts.js
+*.p12
+*.jks
+*.pass
+qa*.png
