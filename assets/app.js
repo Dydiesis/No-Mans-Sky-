@@ -23,7 +23,7 @@ function shelf(show){$('shelf').classList.toggle('hide',!show);if(show)catalog()
 function back(){if(!$('shade').hidden)closeBox();else if(narrow()&&!$('shelf').classList.contains('hide'))shelf(false);else if(draft||selected>=0){draft=null;selected=-1;refresh()}else projects()}
 window.back=back;
 const cache=new Map,tiles=new Map;
-function img(k){k=DB[k].src;if(!cache.has(k)){let im=new Image;im.onload=redraw;im.src='p/'+k+'.png';cache.set(k,im)}return cache.get(k)}
+function img(k){k=DB[k].src;if(!cache.has(k)){if(cache.size>70){let keep=new Set(items.map(o=>DB[o.k].src));for(let key of cache.keys())if(!keep.has(key))cache.delete(key)}let im=new Image;im.onload=redraw;im.src='p/'+k+'.png';cache.set(k,im)}return cache.get(k)}
 function tile(k,side,col){
  const key=k+'/'+side+'/'+col;if(tiles.has(key))return tiles.get(key);
  let im=img(k);if(!im.naturalWidth)return null;
@@ -85,19 +85,19 @@ for(let [k,x] of Object.entries(DB)){
 $('cat').innerHTML='<option value="">Tutte le categorie</option>'+GROUPS.map((n,i)=>'<option value="'+i+'">'+n+' ('+Object.values(DB).filter(x=>x.g===i).length+')</option>').join('');
 $('cat').value='0';$('cat').onchange=()=>{$('search').value='';catalog()};$('search').oninput=()=>{if($('search').value)$('cat').value='';catalog()};
 function catalog(){
- let q=$('search').value.trim().toLowerCase().replace(/^b_/,''),cat=$('cat').value,root=$('cards');root.innerHTML='';let total=0;
+ let q=$('search').value.trim().toLowerCase().replace(/^b_/,''),cat=$('cat').value,root=$('cards');obs.disconnect();root.innerHTML='';let total=0;
  for(let keys of family.values()){
   let k=keys.find(k=>(cat===''||DB[k].g===+cat)&&(DB[k].n+' '+k).toLowerCase().includes(q));if(!k)continue;
   if(!q)k=keys.find(j=>j.endsWith('_N'))||keys[0];
   let x=DB[k],b=document.createElement('button');total++;b.dataset.k=k;
   b.innerHTML='<canvas width="112" height="112"></canvas><span>'+esc(x.n.replace('Abitacolo di classe ','').replace('Cabina di classe ','Cabina '))+'<small>'+k+(keys.length>1?' · '+keys.length+' var.':'')+(x.src!==k?' ≈':'')+'</small></span>';
   root.appendChild(b);let thumb=b.firstChild;
-  thumb.dataset.key=k;obs.observe(thumb);b.onclick=()=>begin(k);thumb.onpointerdown=e=>cardStart(e,k)
+  thumb.dataset.key=k;obs.observe(thumb);b.addEventListener('pointerdown',()=>b.skip=false,true);b.onclick=()=>{if(!b.skip)begin(k);b.skip=false};thumb.onpointerdown=e=>cardStart(e,k)
  }
  $('count').textContent=total+' gruppi';root.scrollTop=0;if(!total)root.textContent='Nessun risultato'
 }
 const obs=new IntersectionObserver(entries=>{for(let e of entries)if(e.isIntersecting){
- let c=e.target,k=c.dataset.key,im=img(k),paint=()=>{let n=im.naturalWidth/3;if(!n)return;let g=c.getContext('2d');g.drawImage(im,n,0,n,n,0,0,112,112)};if(im.complete)paint();else im.addEventListener('load',paint,{once:true});obs.unobserve(c)
+ let c=e.target,k=c.dataset.key,im=new Image;im.src='p/'+DB[k].src+'.png';let paint=()=>{let n=im.naturalWidth/3;if(!n)return;let g=c.getContext('2d');g.drawImage(im,n,0,n,n,0,0,112,112)};if(im.complete)paint();else im.addEventListener('load',paint,{once:true});obs.unobserve(c)
 }});
 function sockets(o){
  return (PORTS[DB[o.k].a]||[]).map(([p,m,ins,outs])=>({pos:add(o.p,trans(o.r,p)),mat:o.r.map(a=>mul(m[idx(a)],sg(a))),ins,outs}))
@@ -215,10 +215,10 @@ let draggingCard=false;function cardStart(e,k){
  b.setPointerCapture(e.pointerId);
  b.onpointermove=ev=>{
  let [x,y]=pt(ev);
- if(!drag&&ev.clientX-e.clientX>24){drag=true;draggingCard=true;begin(k);draggingCard=false;if(narrow()){$('shelf').style.opacity='.22'}}
+ if(!drag&&ev.clientX-e.clientX>24){drag=true;b.parentElement.skip=true;draggingCard=true;begin(k);draggingCard=false;if(narrow()){$('shelf').style.opacity='.22'}}
  if(drag)placeAt(x,y)
  };
- b.onlostpointercapture=()=>{b.onpointermove=null;b.onlostpointercapture=null;if(drag){$('shelf').style.opacity='';if(narrow()&&!draggingCard)shelf(false);b.parentElement.onclick=null;setTimeout(()=>b.parentElement.onclick=()=>begin(k),100)}}
+ b.onlostpointercapture=()=>{b.onpointermove=null;b.onlostpointercapture=null;if(drag){$('shelf').style.opacity='';if(narrow()&&!draggingCard)shelf(false);}}
 }
 cv.onpointerdown=e=>{
  if(narrow()&&!$('shelf').classList.contains('hide')){shelf(false);return}
@@ -226,7 +226,6 @@ cv.onpointerdown=e=>{
  if(pointers.size>=2){gesture={pinch:true,l:dist(...pointers.values()),unit};return}
  let ids=hit(...p),target=ids[0],mid=draft?center(draft.o):items[target]?center(items[target]):null;
  gesture={p,focus:focus.slice(),ids,target,offset:mid?[p[0]-sx(mid),p[1]-sy(mid)]:[0,0],active:!!draft};
- if(draft)placeAt(...p)
 };
 cv.onpointermove=e=>{
  let g=gesture;if(!pointers.has(e.pointerId)||!g)return;
@@ -239,7 +238,7 @@ cv.onpointermove=e=>{
  else{for(let [a,i] of [[u,0],[v,1]])focus[idx(a)]=g.focus[idx(a)]-(p[i]-g.p[i])*sg(a)/unit;redraw()}
 };
 cv.onpointerup=e=>{
- pointers.delete(e.pointerId);let g=gesture;if(g&&!g.pinch&&!g.drag&&!draft){selected=g.ids.length?g.ids[(g.ids.indexOf(selected)+1)%g.ids.length]:-1;refresh()}
+ pointers.delete(e.pointerId);let g=gesture;if(g&&!g.pinch&&!g.drag&&draft)placeAt(...pt(e));if(g&&!g.pinch&&!g.drag&&!draft){selected=g.ids.length?g.ids[(g.ids.indexOf(selected)+1)%g.ids.length]:-1;refresh()}
  if(!pointers.size)gesture=null
 };
 cv.onpointercancel=e=>{pointers.delete(e.pointerId);gesture=null};

@@ -11,6 +11,9 @@ for(let i=0;i<5;i++){
  await tap('#views button:nth-child('+(i+1)+')');await p.waitForFunction(()=>painted.length===55&&painted.every(o=>o.im));assert.equal(await e(()=>view),i);
  await p.screenshot({path:'qa'+i+'.png'})
 }
+let html=await p.locator('#canvas').boundingBox(),card=await p.locator('[data-k="COK_A"] canvas').boundingBox();
+await p.mouse.move(card.x+12,card.y+14);await p.mouse.down();await p.mouse.move(html.x+100,html.y+100,{steps:9});
+let before=await e(()=>draft.o.p);await p.mouse.up();assert.deepEqual(await e(()=>draft.o.p),before);await tap('#tools button:nth-child(2)');
 await tap('#project');await p.getByText('Nuova',{exact:true}).tap();await tap('#start');await p.selectOption('#cat','1');await tap('[data-k=HAB_C]');assert.equal(await e(()=>draft.snapped),true);await tap('#tools .ok');assert.deepEqual(await e(()=>items[1].p),[0,0,-6]);
 await p.fill('#search','WNG_D');await tap('[data-k=WNG_D]');console.log('Wings',await e(()=>[draft,spots.length,placement()]));await p.getByText('Specchio',{exact:true}).tap();await tap('#tools .ok');assert.equal(await e(()=>items.length),4);await tap('#undo');assert.equal(await e(()=>items.length),2);await tap('#redo');assert.equal(await e(()=>items.length),4);
 let saved=await e(()=>JSON.stringify({name:'Test',items,format:'PossShipyard1'}));
