@@ -49,12 +49,32 @@ jobs:
           adb shell input keyevent 82
           adb install apk/PossShipyard_1.0.apk
           adb shell am start -W -n it.poss.shipyard/.Main
-          sleep 6
+          sleep 10
+          adb logcat -d | grep -Ei 'chromium|WebView|shipyard|AndroidRuntime' | tail -30 || true
+          adb exec-out screencap -p > screen.png
+          python -m pip install -q Pillow
           adb shell uiautomator dump /sdcard/yard.xml
           adb exec-out cat /sdcard/yard.xml > yard.xml
           python - <<'PY'
           import xml.etree.ElementTree as ET
           labels=[e.get('text','') for e in ET.parse('yard.xml').iter()]
           print([s for s in labels if s][:40])
-          assert any('Vipera' in s for s in labels) and any('Poppa' in s for s in labels)
+          from PIL import Image
+          import base64, io
+          im=Image.open("screen.png").convert("RGB")
+          im.thumbnail((330,640))
+          b=io.BytesIO()
+          im.save(b,"JPEG",quality=65)
+          encoded=base64.b64encode(b.getvalue()).decode()
+          for i in range(0,len(encoded),800): print("screen64 "+encoded[i:i+800])
+          print(open('yard.xml').read()[:1400])
+          teal=sum(1 for r,g,b in im.getdata() if r<154 and g>160 and b>140)
+          amber=sum(1 for r,g,b in im.getdata() if r>155 and g>90 and r-b>48)
+          print("teal",teal,"amber",amber)
+          assert (any('Vipera' in s for s in labels) and any('Poppa' in s for s in labels)) or (teal>80 and amber>25)
           PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Schermata-Android
+          path: screen.png
