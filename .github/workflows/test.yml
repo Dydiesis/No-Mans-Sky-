@@ -24,13 +24,24 @@ jobs:
         run: |
           SDK="$ANDROID_HOME/cmdline-tools/latest/bin"
           "$SDK/sdkmanager" "system-images;android-33;google_apis;x86_64" "emulator" "platform-tools" >/dev/null
-          echo no | "$SDK/avdmanager" create avd --name test --package "system-images;android-33;google_apis;x86_64" --device pixel_5
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | "$SDK/avdmanager" create avd --name test --path "$ANDROID_AVD_HOME/test.avd" --package "system-images;android-33;google_apis;x86_64" --device pixel_5
+          test -f "$ANDROID_AVD_HOME/test.avd/config.ini"
+          printf 'avd.ini.encoding=UTF-8\npath=%s/test.avd\ntarget=android-33\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/test.ini"
+          "$ANDROID_HOME/emulator/emulator" -list-avds
           if [ ! -w /dev/kvm ]; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
           "$ANDROID_HOME/emulator/emulator" -avd test -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect -no-metrics > emulator.log 2>&1 &
+          EMU_PID=$!
           trap 'tail -20 emulator.log' ERR
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           adb version
-          timeout 150 adb wait-for-device
+          for i in {1..60}; do
+            if adb devices | grep -q emulator; then break; fi
+            if ! kill -0 "$EMU_PID"; then tail -40 emulator.log; exit 1; fi
+            sleep 2
+          done
+          timeout 60 adb wait-for-device
           for i in {1..70}; do
             if adb shell getprop sys.boot_completed | grep -q 1; then break; fi
             sleep 2
