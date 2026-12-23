@@ -1,0 +1,47 @@
+name: Prova avvio Android
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/test.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Ultima compilazione riuscita del ramo principale
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh run list -R "$GITHUB_REPOSITORY" --branch main --workflow android.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          test -n "$id"
+          echo "Build $id"
+          gh run download "$id" -R "$GITHUB_REPOSITORY" -n PossShipyard-test -D apk
+      - name: Android 33
+        run: |
+          SDK="$ANDROID_HOME/cmdline-tools/latest/bin"
+          "$SDK/sdkmanager" "system-images;android-33;google_apis;x86_64" "emulator" >/dev/null
+          echo no | "$SDK/avdmanager" create avd --name test --package "system-images;android-33;google_apis;x86_64" --device pixel_5
+          if [ ! -w /dev/kvm ]; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
+          "$ANDROID_HOME/emulator/emulator" -avd test -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect -no-metrics > emulator.log 2>&1 &
+          trap 'tail -20 emulator.log' ERR
+          timeout 150 adb wait-for-device
+          for i in {1..70}; do
+            if adb shell getprop sys.boot_completed | grep -q 1; then break; fi
+            sleep 2
+          done
+          adb shell input keyevent 82
+          adb install apk/PossShipyard_1.0.apk
+          adb shell am start -W -n it.poss.shipyard/.Main
+          sleep 6
+          adb shell uiautomator dump /sdcard/yard.xml
+          adb exec-out cat /sdcard/yard.xml > yard.xml
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          labels=[e.get('text','') for e in ET.parse('yard.xml').iter()]
+          print([s for s in labels if s][:40])
+          assert any('Vipera' in s for s in labels) and any('Poppa' in s for s in labels)
+          PY
